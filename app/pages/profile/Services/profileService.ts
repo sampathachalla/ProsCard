@@ -6,16 +6,12 @@ import { AUTH_TEST_MODE } from '@/pages/auth/Config/authMode';
 import { logout } from '@/pages/auth/Services/authService';
 import { commitPendingMedia, mediaIdFromContentUrl } from './pendingMedia';
 import { deleteMedia, prefetchMedia } from './mediaService';
-import { getSession } from '@/services/api/session';
+import { userScopedKey } from '@/services/api/session';
 import { parseStoredJson } from '@/utils/safeJson';
 
 const PROFILE_STORAGE_KEY = 'userProfile';
 let lastProfileSyncFailed = false;
 export const profileIsOffline = () => lastProfileSyncFailed;
-async function profileStorageKey() {
-  const session = await getSession();
-  return session?.user.id ? `${PROFILE_STORAGE_KEY}:${session.user.id}` : PROFILE_STORAGE_KEY;
-}
 
 /** Blank slate for a user who hasn't filled in a profile yet — every field
  * starts empty so the UI shows real empty/placeholder states instead of a
@@ -63,7 +59,7 @@ export async function logoutUser(): Promise<void> {
 }
 
 export async function getProfile(): Promise<Profile> {
-  const storageKey = await profileStorageKey();
+  const storageKey = await userScopedKey(PROFILE_STORAGE_KEY);
   if (!AUTH_TEST_MODE) {
     try {
       const remote = await apiRequest<Profile>('/profiles/me');
@@ -140,7 +136,7 @@ export async function saveProfile(profile: Profile): Promise<Profile> {
   const saved = AUTH_TEST_MODE
     ? normalizeProfile(prepared)
     : normalizeProfile(await apiRequest<Profile>('/profiles/me', { method: 'PUT', body: payload }));
-  await AsyncStorage.setItem(await profileStorageKey(), JSON.stringify(saved));
+  await AsyncStorage.setItem(await userScopedKey(PROFILE_STORAGE_KEY), JSON.stringify(saved));
   prefetchMedia([saved.photoUrl, saved.coverPhotoUrl, saved.companyLogoUrl]);
   listeners.forEach((listener) => listener(saved));
   return saved;

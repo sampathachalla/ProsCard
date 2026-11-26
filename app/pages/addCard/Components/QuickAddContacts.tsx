@@ -1,10 +1,10 @@
+import { normalizeTitleKey } from '@/utils/normalizeTitleKey';
 import { Pressable, View } from 'react-native';
 import { Plus } from 'lucide-react-native';
 import { Text } from '@/common/ui/Text';
 import type { DynamicCardField } from '@/pages/cards/types/card.types';
 import { CONTACT_OPTIONS } from '../Config/addCardFields';
 
-const normalize = (title: string) => title.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 type Props = {
   existing: DynamicCardField[];
@@ -15,8 +15,8 @@ type Props = {
 
 /** Opens the complete contact-method picker without crowding the form with suggestion chips. */
 export function QuickAddContacts({ existing, pendingFieldId, onConfirm, onMore }: Props) {
-  const used = new Set(existing.map((field) => normalize(field.title)));
-  const available = CONTACT_OPTIONS.filter((option) => !used.has(normalize(option.title)));
+  const used = new Set(existing.map((field) => normalizeTitleKey(field.title)));
+  const available = CONTACT_OPTIONS.filter((option) => !used.has(normalizeTitleKey(option.title)));
   const pendingField = existing.find((field) => field.id === pendingFieldId);
   const isPendingValueEmpty = Boolean(pendingField && !pendingField.value.trim());
   const buttonLabel = pendingField ? `Add ${pendingField.title}` : 'Add more';

@@ -1,3 +1,4 @@
+import { normalizeTitleKey } from '@/utils/normalizeTitleKey';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import type React from 'react';
 
@@ -23,7 +24,7 @@ const SOCIAL_ICON_NAMES: Record<string, FontAwesome6Name> = {
 };
 
 export function getSocialMediaIconName(value: string): FontAwesome6Name | undefined {
-  const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const normalized = normalizeTitleKey(value);
   return Object.entries(SOCIAL_ICON_NAMES).find(([key]) => normalized.includes(key))?.[1];
 }
 

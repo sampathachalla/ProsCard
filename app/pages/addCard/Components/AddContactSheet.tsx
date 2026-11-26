@@ -1,3 +1,4 @@
+import { normalizeTitleKey } from '@/utils/normalizeTitleKey';
 import { Pressable, View } from 'react-native';
 import { Plus } from 'lucide-react-native';
 import { Text } from '@/common/ui/Text';
@@ -15,12 +16,11 @@ type Props = {
   onAdd: (option: ContactOption) => void;
 };
 
-const normalize = (title: string) => title.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** Lists the contact methods not yet on the card. */
 export function AddContactSheet({ existing, visible, onClose, onAdd }: Props) {
-  const used = new Set(existing.map((field) => normalize(field.title)));
-  const options = CONTACT_OPTIONS.filter((option) => !used.has(normalize(option.title)));
+  const used = new Set(existing.map((field) => normalizeTitleKey(field.title)));
+  const options = CONTACT_OPTIONS.filter((option) => !used.has(normalizeTitleKey(option.title)));
 
   return (
     <AddCardSheet title="Add contact method" visible={visible} onClose={onClose}>

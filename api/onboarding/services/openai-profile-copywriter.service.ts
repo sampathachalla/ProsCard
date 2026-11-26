@@ -1,3 +1,4 @@
+import { createChatCompletionClient, type OpenAiClientOptions } from '../../shared/openai.js';
 import { HttpError } from '../../src/errors.js';
 import { log } from '../../src/logger.js';
 import {
@@ -12,13 +13,6 @@ export interface ProfileCopywriterGateway {
 }
 
 export const PROFILE_COPY_MODEL = 'gpt-5.4-mini';
-
-type OpenAiProfileCopywriterOptions = {
-  apiKey: string;
-  timeoutMs: number;
-  baseUrl?: string;
-  fetchImpl?: typeof fetch;
-};
 
 const RESPONSE_SCHEMA = {
   type: 'object',
@@ -115,37 +109,27 @@ export function pickTaglines(candidates: string[]) {
 }
 
 export class OpenAiProfileCopywriter implements ProfileCopywriterGateway {
-  private readonly baseUrl: string;
-  private readonly fetchImpl: typeof fetch;
+  private readonly postChatCompletion: ReturnType<typeof createChatCompletionClient>;
 
-  constructor(private readonly options: OpenAiProfileCopywriterOptions) {
-    this.baseUrl = options.baseUrl ?? 'https://api.openai.com/v1';
-    this.fetchImpl = options.fetchImpl ?? fetch;
+  constructor(options: OpenAiClientOptions) {
+    this.postChatCompletion = createChatCompletionClient(options);
   }
 
   async generate(input: GenerateProfileCopyInput): Promise<GeneratedProfileCopy> {
     let response: Response;
     const started = Date.now();
     try {
-      response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.options.apiKey}`,
+      response = await this.postChatCompletion(() => ({
+        model: PROFILE_COPY_MODEL,
+        response_format: {
+          type: 'json_schema',
+          json_schema: { name: 'professional_profile_copy', strict: true, schema: RESPONSE_SCHEMA },
         },
-        signal: AbortSignal.timeout(this.options.timeoutMs),
-        body: JSON.stringify({
-          model: PROFILE_COPY_MODEL,
-          response_format: {
-            type: 'json_schema',
-            json_schema: { name: 'professional_profile_copy', strict: true, schema: RESPONSE_SCHEMA },
-          },
-          messages: [
-            { role: 'system', content: PROFILE_COPY_PROMPT },
-            { role: 'user', content: `PROFILE_FACTS_JSON\n${JSON.stringify(input)}` },
-          ],
-        }),
-      });
+        messages: [
+          { role: 'system', content: PROFILE_COPY_PROMPT },
+          { role: 'user', content: `PROFILE_FACTS_JSON\n${JSON.stringify(input)}` },
+        ],
+      }));
     } catch (error) {
       const timedOut = error instanceof Error && error.name === 'TimeoutError';
       log('error', 'profile_copy_request_failed', {

@@ -13,7 +13,7 @@ import {
   UniversalLogoBadge,
 } from './SectionSharedComponents';
 import { isColorLight, resolveLayoutColorSlots } from '@/utils/cardThemeColor';
-import { identitySectionHeight } from '../../cardSectionLayout';
+import { identitySectionHeight } from '../../Utils/cardSectionLayout';
 import { getCardSectionSpacing } from './cardSectionSpacing';
 
 type Props = {

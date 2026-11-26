@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import { ChevronDown } from 'lucide-react-native';
 import { Text } from '@/common/ui/Text';
 import type { CardSectionId } from '@/pages/cards/types/card.types';
-import { SECTION_CHOICES, SECTION_TITLES } from '../editViewConstants';
+import { SECTION_CHOICES, SECTION_TITLES } from '../Config/editViewConstants';
 
 type Props = {
   activeSection: CardSectionId;

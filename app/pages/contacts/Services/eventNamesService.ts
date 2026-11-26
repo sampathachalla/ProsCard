@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getSession } from '@/services/api/session';
+import { userScopedKey } from '@/services/api/session';
 import type { Contact } from '../types/contact.types';
 
 const RECENT_STORAGE_KEY = 'proscard.recentEventNames';
@@ -11,12 +11,6 @@ export const CURRENT_EVENT_TTL_MS = 8 * 60 * 60 * 1000;
 
 /** The event badge scans are saved under, and when it was last chosen or scanned into. */
 export type CurrentEvent = { name: string; lastUsedAt: number };
-
-/** Event names are per account, so a second account on the same phone starts clean. */
-async function scopedKey(key: string) {
-  const session = await getSession();
-  return session?.user.id ? `${key}:${session.user.id}` : key;
-}
 
 export function collectEventNamesFromContacts(contacts: Contact[]): string[] {
   const names = new Set<string>();
@@ -41,7 +35,7 @@ function parseNames(raw: string | null): string[] {
 /** Most recent first. Falls back to the list older builds kept for the whole device. */
 export async function loadRecentEventNames(): Promise<string[]> {
   try {
-    const scoped = parseNames(await AsyncStorage.getItem(await scopedKey(RECENT_STORAGE_KEY)));
+    const scoped = parseNames(await AsyncStorage.getItem(await userScopedKey(RECENT_STORAGE_KEY)));
     return scoped.length ? scoped : parseNames(await AsyncStorage.getItem(RECENT_STORAGE_KEY));
   } catch {
     return [];
@@ -53,19 +47,19 @@ export async function rememberEventName(name: string): Promise<void> {
   if (!trimmed) return;
   const recent = await loadRecentEventNames();
   const next = [trimmed, ...recent.filter((item) => item.toLowerCase() !== trimmed.toLowerCase())].slice(0, MAX_RECENT);
-  await AsyncStorage.setItem(await scopedKey(RECENT_STORAGE_KEY), JSON.stringify(next));
+  await AsyncStorage.setItem(await userScopedKey(RECENT_STORAGE_KEY), JSON.stringify(next));
   await unhideEventName(trimmed);
 }
 
 export async function loadHiddenEventNames(): Promise<string[]> {
-  try { return parseNames(await AsyncStorage.getItem(await scopedKey(HIDDEN_STORAGE_KEY))); } catch { return []; }
+  try { return parseNames(await AsyncStorage.getItem(await userScopedKey(HIDDEN_STORAGE_KEY))); } catch { return []; }
 }
 
 export async function unhideEventName(name: string): Promise<void> {
   const key = name.trim().toLowerCase();
   if (!key) return;
   const hidden = await loadHiddenEventNames();
-  await AsyncStorage.setItem(await scopedKey(HIDDEN_STORAGE_KEY), JSON.stringify(hidden.filter((item) => item.toLowerCase() !== key)));
+  await AsyncStorage.setItem(await userScopedKey(HIDDEN_STORAGE_KEY), JSON.stringify(hidden.filter((item) => item.toLowerCase() !== key)));
 }
 
 /** Hides an event from badge choices while preserving event labels on saved contacts. */
@@ -76,10 +70,10 @@ export async function hideEventName(name: string): Promise<void> {
   const recent = (await loadRecentEventNames()).filter((item) => item.toLowerCase() !== key);
   const hidden = await loadHiddenEventNames();
   if (!hidden.some((item) => item.toLowerCase() === key)) hidden.push(trimmed);
-  await AsyncStorage.setItem(await scopedKey(RECENT_STORAGE_KEY), JSON.stringify(recent));
-  await AsyncStorage.setItem(await scopedKey(HIDDEN_STORAGE_KEY), JSON.stringify(hidden));
+  await AsyncStorage.setItem(await userScopedKey(RECENT_STORAGE_KEY), JSON.stringify(recent));
+  await AsyncStorage.setItem(await userScopedKey(HIDDEN_STORAGE_KEY), JSON.stringify(hidden));
   const current = await loadCurrentEvent();
-  if (current?.name.toLowerCase() === key) await AsyncStorage.removeItem(await scopedKey(CURRENT_STORAGE_KEY));
+  if (current?.name.toLowerCase() === key) await AsyncStorage.removeItem(await userScopedKey(CURRENT_STORAGE_KEY));
 }
 
 export async function renameStoredEventName(fromName: string, toName: string): Promise<void> {
@@ -88,10 +82,10 @@ export async function renameStoredEventName(fromName: string, toName: string): P
   if (!fromKey || !trimmedTo) return;
   const recent = await loadRecentEventNames();
   const next = [trimmedTo, ...recent.filter((item) => item.toLowerCase() !== fromKey && item.toLowerCase() !== trimmedTo.toLowerCase())].slice(0, MAX_RECENT);
-  await AsyncStorage.setItem(await scopedKey(RECENT_STORAGE_KEY), JSON.stringify(next));
+  await AsyncStorage.setItem(await userScopedKey(RECENT_STORAGE_KEY), JSON.stringify(next));
   const current = await loadCurrentEvent();
   if (current?.name.toLowerCase() === fromKey) {
-    await AsyncStorage.setItem(await scopedKey(CURRENT_STORAGE_KEY), JSON.stringify({ ...current, name: trimmedTo }));
+    await AsyncStorage.setItem(await userScopedKey(CURRENT_STORAGE_KEY), JSON.stringify({ ...current, name: trimmedTo }));
   }
   await unhideEventName(fromName);
   await unhideEventName(trimmedTo);
@@ -100,7 +94,7 @@ export async function renameStoredEventName(fromName: string, toName: string): P
 /** The event used in the last 8 hours, or null when badge mode should ask for one. */
 export async function loadCurrentEvent(now = Date.now()): Promise<CurrentEvent | null> {
   try {
-    const raw = await AsyncStorage.getItem(await scopedKey(CURRENT_STORAGE_KEY));
+    const raw = await AsyncStorage.getItem(await userScopedKey(CURRENT_STORAGE_KEY));
     const parsed = raw ? (JSON.parse(raw) as Partial<CurrentEvent>) : null;
     const name = typeof parsed?.name === 'string' ? parsed.name.trim() : '';
     const lastUsedAt = typeof parsed?.lastUsedAt === 'number' ? parsed.lastUsedAt : 0;
@@ -117,7 +111,7 @@ export async function setCurrentEvent(name: string, now = Date.now()): Promise<C
   if (!trimmed) return null;
   await rememberEventName(trimmed);
   const event: CurrentEvent = { name: trimmed, lastUsedAt: now };
-  await AsyncStorage.setItem(await scopedKey(CURRENT_STORAGE_KEY), JSON.stringify(event));
+  await AsyncStorage.setItem(await userScopedKey(CURRENT_STORAGE_KEY), JSON.stringify(event));
   return event;
 }
 

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { HttpError } from '../../src/errors.js';
 import { log } from '../../src/logger.js';
+import { escapeVcardValue } from '../../shared/vcard.js';
 import { resolveCardDetails } from '../../cards/utils/card-details.js';
 import type { ObjectStorageGateway } from '../../media/services/oci-storage.service.js';
 import type { SharingRepository } from '../repository/sharing.repository.js';
@@ -38,13 +39,7 @@ function withResolvedMediaLinks<T>(data: T, urlById: Map<string, string>, slug: 
   }
 }
 
-/** Escapes a vCard property value (RFC 6350 §3.4) so commas, semicolons and line breaks stay inside it. */
-export function escapeVcardValue(value: string) {
-  return value
-    .replace(/\\/g, '\\\\')
-    .replace(/\r\n|\r|\n/g, '\\n')
-    .replace(/([,;])/g, '\\$1');
-}
+export { escapeVcardValue } from '../../shared/vcard.js';
 
 /** Social network keys become a property parameter; keep only characters a parameter value allows. */
 const vcardParam = (value: string) => value.replace(/[^A-Za-z0-9_-]+/g, '');

@@ -1,7 +1,7 @@
 import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { GoogleAuth, Impersonated } from 'google-auth-library';
-import { escapeVcardValue } from '../../sharing/services/sharing.service.js';
+import { escapeVcardValue } from '../../shared/vcard.js';
 import { backgroundHex, type WalletCard } from '../utils/wallet-card.js';
 
 export type GoogleWalletConfig = { issuerId: string; serviceAccountPath: string; serviceAccountEmail?: string };

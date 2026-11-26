@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 import type { EditHomeTab } from '@/common/ui/EditHomeBar';
 import { Text } from '@/common/ui/Text';
-import { EDIT_MODES, Z_INDEX } from '../editViewConstants';
+import { EDIT_MODES, Z_INDEX } from '../Config/editViewConstants';
 
 type Props = {
   backgroundColor: string;

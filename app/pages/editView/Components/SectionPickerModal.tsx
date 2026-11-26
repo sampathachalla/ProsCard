@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Text } from '@/common/ui/Text';
 import type { CardSectionId } from '@/pages/cards/types/card.types';
-import { SECTION_CHOICES } from '../editViewConstants';
+import { SECTION_CHOICES } from '../Config/editViewConstants';
 
 type Props = {
   bottomInset: number;

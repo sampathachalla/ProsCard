@@ -3,8 +3,8 @@ import { Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, Scro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/common/ui/Button';
 import { Text } from '@/common/ui/Text';
-import { EventNamePicker } from '@/pages/badgeScanner/Components/EventNamePicker';
-import { useEventNameSuggestions } from '@/pages/badgeScanner/Hooks/useEventNameSuggestions';
+import { EventNamePicker } from './EventNamePicker';
+import { useEventNameSuggestions } from '../Hooks/useEventNameSuggestions';
 import { hideEventName, renameStoredEventName } from '@/pages/contacts/Services/eventNamesService';
 import { renameContactEvent } from '@/pages/contacts/Services/contactsService';
 

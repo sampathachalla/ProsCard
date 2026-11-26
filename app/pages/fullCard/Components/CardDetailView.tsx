@@ -3,7 +3,7 @@ import { Pressable, Share, View, useWindowDimensions, type LayoutChangeEvent } f
 import type { BusinessCard, CardSectionId, CardVisualTheme } from '@/pages/cards/types/card.types';
 import type { Profile } from '@/pages/profile/types/profile.types';
 import { Text } from '@/common/ui/Text';
-import { cardSectionHeight } from '@/pages/cards/cardSectionLayout';
+import { cardSectionHeight } from '@/pages/cards/Utils/cardSectionLayout';
 import { createCardDetailTemplate } from '@/pages/cards/Templates/cardDetailTemplate';
 import { SectionTemplateRenderer } from '@/pages/cards/Templates/SectionTemplateRenderer';
 import { getCardFontFamily, getCardLetterSpacing } from '@/pages/cards/Templates/cardTheme';

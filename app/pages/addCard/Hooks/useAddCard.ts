@@ -1,4 +1,5 @@
 // pages/addCard/Hooks/useAddCard.ts
+import { normalizeTitleKey } from '@/utils/normalizeTitleKey';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -223,7 +224,7 @@ export function useAddCard(options: UseAddCardOptions = {}) {
 
   /** Adds an empty contact row (or reuses the existing one for that kind) and returns its id. */
   const addContact = useCallback((option: ContactOption, primaryId?: string) => {
-    const id = primaryId ?? `${option.title.toLowerCase().replace(/[^a-z0-9]/g, '') || 'custom'}-${Date.now()}`;
+    const id = primaryId ?? `${normalizeTitleKey(option.title) || 'custom'}-${Date.now()}`;
     setDraft((prev) => {
       if (prev.connectionFields.some((field) => field.id === id)) return prev;
       const field: DynamicCardField = { id, title: option.title, type: option.type, value: '' };

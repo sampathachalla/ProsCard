@@ -7,14 +7,10 @@ import type { OnboardingState } from '@/services/api/types';
 import { AUTH_TEST_MODE } from '@/pages/auth/Config/authMode';
 import { isPendingMediaUrl } from '@/pages/profile/Services/pendingMedia';
 import { normalizeGeneratedCopy, type GeneratedProfileCopy } from '../Utils/profileCopyFacts';
-import { getSession } from '@/services/api/session';
+import { userScopedKey } from '@/services/api/session';
 import { queryClient, queryKeys } from '@/services/api/queryClient';
 
 const ONBOARDING_STORAGE_KEY = 'hasCompletedOnboarding';
-async function onboardingStorageKey() {
-  const session = await getSession();
-  return session?.user.id ? `${ONBOARDING_STORAGE_KEY}:${session.user.id}` : ONBOARDING_STORAGE_KEY;
-}
 
 export const ONBOARDING_SLIDES: OnboardingSlide[] = [
   {
@@ -41,17 +37,17 @@ export async function getHasCompletedOnboarding(): Promise<boolean> {
   if (!AUTH_TEST_MODE) {
     try {
       const completed = (await getOnboardingState()).completed;
-      await AsyncStorage.setItem(await onboardingStorageKey(), String(completed)).catch(() => undefined);
+      await AsyncStorage.setItem(await userScopedKey(ONBOARDING_STORAGE_KEY), String(completed)).catch(() => undefined);
       return completed;
     } catch (error) {
       // Without an answer from the server or this device the state is unknown. Treating that as "not
       // completed" would send an existing user into onboarding, which then overwrites their primary card.
-      const cached = await AsyncStorage.getItem(await onboardingStorageKey());
+      const cached = await AsyncStorage.getItem(await userScopedKey(ONBOARDING_STORAGE_KEY));
       if (cached === null) throw error;
       return cached === 'true';
     }
   }
-  const raw = await AsyncStorage.getItem(await onboardingStorageKey());
+  const raw = await AsyncStorage.getItem(await userScopedKey(ONBOARDING_STORAGE_KEY));
   return raw === 'true';
 }
 
@@ -115,6 +111,6 @@ export async function setHasCompletedOnboarding(draft: object = {}): Promise<voi
   if (!AUTH_TEST_MODE) {
     await apiRequest('/onboarding/complete', { method: 'POST', body: draft });
   }
-  await AsyncStorage.setItem(await onboardingStorageKey(), 'true');
+  await AsyncStorage.setItem(await userScopedKey(ONBOARDING_STORAGE_KEY), 'true');
   queryClient.setQueryData(queryKeys.onboarding, true);
 }

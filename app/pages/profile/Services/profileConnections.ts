@@ -1,3 +1,4 @@
+import { normalizeTitleKey } from '@/utils/normalizeTitleKey';
 import type { BusinessCard, DynamicCardField } from '@/pages/cards/types/card.types';
 import type { Profile, SocialFieldKey } from '../types/profile.types';
 
@@ -18,14 +19,10 @@ const SOCIAL_TITLES: Record<string, SocialFieldKey> = {
   tiktok: 'tiktok',
 };
 
-function normalizedTitle(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
 export function connectionProfileKey(
   field: Pick<DynamicCardField, 'id' | 'title'>,
 ): 'email' | 'phone' | 'website' | 'businessAddress' | SocialFieldKey | undefined {
-  const key = normalizedTitle(field.title) || normalizedTitle(field.id);
+  const key = normalizeTitleKey(field.title) || normalizeTitleKey(field.id);
   if (key === 'email') return 'email';
   if (key === 'phone' || key === 'phonenumber') return 'phone';
   if (key === 'website' || key === 'web') return 'website';
@@ -34,14 +31,14 @@ export function connectionProfileKey(
 }
 
 export function socialKeyForConnection(field: Pick<DynamicCardField, 'id' | 'title'>): SocialFieldKey | undefined {
-  return SOCIAL_TITLES[normalizedTitle(field.title)] ?? SOCIAL_TITLES[normalizedTitle(field.id)];
+  return SOCIAL_TITLES[normalizeTitleKey(field.title)] ?? SOCIAL_TITLES[normalizeTitleKey(field.id)];
 }
 
 export function profileValueForConnection(
   profile: Profile,
   field: Pick<DynamicCardField, 'id' | 'title'>,
 ): string {
-  const key = normalizedTitle(field.title) || normalizedTitle(field.id);
+  const key = normalizeTitleKey(field.title) || normalizeTitleKey(field.id);
   if (key === 'email') return profile.email;
   if (key === 'phone' || key === 'phonenumber') return profile.phone;
   if (key === 'website' || key === 'web') return profile.website;
@@ -106,7 +103,7 @@ export function profileWithConnectionFields(profile: Profile, fields: DynamicCar
   for (const field of fields) {
     const value = field.value.trim();
     if (!value) continue;
-    const key = normalizedTitle(field.title) || normalizedTitle(field.id);
+    const key = normalizeTitleKey(field.title) || normalizeTitleKey(field.id);
     if (key === 'email') next.email = value;
     else if (key === 'phone' || key === 'phonenumber') next.phone = value;
     else if (key === 'website' || key === 'web') next.website = value;

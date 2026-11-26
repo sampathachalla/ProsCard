@@ -5,7 +5,7 @@ import { Colors } from '@/constants/Colors';
 import { MediaImage } from '@/common/ui/MediaImage';
 import { DefaultCover } from '@/pages/cards/Templates/sections/SectionSharedComponents';
 import type { Profile } from '../types/profile.types';
-import { getInitials } from '../Utils/initials';
+import { getInitials } from '@/utils/initials';
 import { formatPersonName } from '@/utils/personName';
 
 export function ProfileHero({

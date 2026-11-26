@@ -1,36 +1,16 @@
+import { createChatCompletionClient, type OpenAiClientOptions } from '../../shared/openai.js';
+import { CARD_BOUNDS_JSON_SCHEMA, CARD_READER_MODEL, ROTATION_FOR_DIRECTION, toImageDataUrl, type TextDirection } from '../utils/reader-shared.js';
 import { HttpError } from '../../src/errors.js';
 import { log } from '../../src/logger.js';
 import { cardReadingSchema, type CardReading, type ReadCardRequest } from '../utils/scanner.schemas.js';
 
-/**
- * Models name text direction far more reliably than they pick a rotation angle,
- * so the model reports the direction and we convert it to clockwise degrees.
- */
-const ROTATION_FOR_DIRECTION = {
-  upright: 0,
-  top_to_bottom: 270,
-  upside_down: 180,
-  bottom_to_top: 90,
-} as const;
-type TextDirection = keyof typeof ROTATION_FOR_DIRECTION;
 type ScannedCardType = 'business_card' | 'payment_card' | 'other';
 
 export interface CardReaderGateway {
   read(input: ReadCardRequest): Promise<CardReading>;
 }
 
-/**
- * Chosen by benchmark against gpt-5.4-nano, gpt-5-nano, gpt-4o-mini and the gpt-4.1 family: the only model
- * that reliably found the card edges, rejected non-card photos and read every field, at ~1–2 s per scan.
- */
-export const CARD_READER_MODEL = 'gpt-5.4-mini';
-
-type OpenAiCardReaderOptions = {
-  apiKey: string;
-  timeoutMs: number;
-  baseUrl?: string;
-  fetchImpl?: typeof fetch;
-};
+export { CARD_READER_MODEL } from '../utils/reader-shared.js';
 
 const contactField = { type: 'string' };
 
@@ -41,17 +21,7 @@ const RESPONSE_SCHEMA = {
   required: ['cardType', 'cardBounds', 'textDirection', 'contact'],
   properties: {
     cardType: { type: 'string', enum: ['business_card', 'payment_card', 'other'] },
-    cardBounds: {
-      anyOf: [
-        {
-          type: 'object',
-          additionalProperties: false,
-          required: ['x', 'y', 'width', 'height'],
-          properties: { x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' } },
-        },
-        { type: 'null' },
-      ],
-    },
+    cardBounds: CARD_BOUNDS_JSON_SCHEMA,
     textDirection: { type: 'string', enum: Object.keys(ROTATION_FOR_DIRECTION) },
     contact: {
       type: 'object',
@@ -91,37 +61,30 @@ Rules:
   "www.company-name.com", "www.yourwebsite.com", "123 Street", "Lorem ipsum" or "Slogan goes here".`;
 
 export class OpenAiCardReader implements CardReaderGateway {
-  private readonly baseUrl: string;
-  private readonly fetchImpl: typeof fetch;
+  private readonly postChatCompletion: ReturnType<typeof createChatCompletionClient>;
 
-  constructor(private readonly options: OpenAiCardReaderOptions) {
-    this.baseUrl = options.baseUrl ?? 'https://api.openai.com/v1';
-    this.fetchImpl = options.fetchImpl ?? fetch;
+  constructor(options: OpenAiClientOptions) {
+    this.postChatCompletion = createChatCompletionClient(options);
   }
 
   async read(input: ReadCardRequest): Promise<CardReading> {
     let response: Response;
     const started = Date.now();
     try {
-      response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.options.apiKey}` },
-        signal: AbortSignal.timeout(this.options.timeoutMs),
-        body: JSON.stringify({
-          model: CARD_READER_MODEL,
-          response_format: { type: 'json_schema', json_schema: { name: 'business_card', strict: true, schema: RESPONSE_SCHEMA } },
-          messages: [
-            { role: 'system', content: INSTRUCTIONS },
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: 'Read this business card.' },
-                { type: 'image_url', image_url: { url: `data:${input.mimeType};base64,${input.image.replace(/\s/g, '')}`, detail: 'high' } },
-              ],
-            },
-          ],
-        }),
-      });
+      response = await this.postChatCompletion(() => ({
+        model: CARD_READER_MODEL,
+        response_format: { type: 'json_schema', json_schema: { name: 'business_card', strict: true, schema: RESPONSE_SCHEMA } },
+        messages: [
+          { role: 'system', content: INSTRUCTIONS },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'Read this business card.' },
+              { type: 'image_url', image_url: { url: toImageDataUrl(input), detail: 'high' } },
+            ],
+          },
+        ],
+      }));
     } catch (error) {
       const timedOut = error instanceof Error && error.name === 'TimeoutError';
       log('error', 'card_reader_request_failed', { timedOut, message: error instanceof Error ? error.message : String(error) });

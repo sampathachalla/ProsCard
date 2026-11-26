@@ -10,7 +10,7 @@ import { AUTH_TEST_MODE } from '@/pages/auth/Config/authMode';
 import { commitPendingMedia, isPendingMediaUrl } from '@/pages/profile/Services/pendingMedia';
 import { extractLogoPalette, prefetchMedia } from '@/pages/profile/Services/mediaService';
 import { useEditorPreferenceStore } from '@/pages/profile/Stores/editorPreferenceStore';
-import { getSession } from '@/services/api/session';
+import { userScopedKey } from '@/services/api/session';
 import { queryClient, queryKeys } from '@/services/api/queryClient';
 import type { Profile } from '@/pages/profile/types/profile.types';
 import { hasAutomaticNameForTag, isCustomCardName, nextAutomaticCardName } from '../Utils/cardDisplayName';
@@ -19,10 +19,6 @@ const PRIMARY_CARD_KEY = 'primaryCard';
 const USER_CARDS_KEY = 'userCards';
 let lastCardsSyncFailed = false;
 export const cardsAreOffline = () => lastCardsSyncFailed;
-async function scopedCardKey(key: string) {
-  const session = await getSession();
-  return session?.user.id ? `${key}:${session.user.id}` : key;
-}
 
 async function ensureCardDisplayName(card: BusinessCard): Promise<BusinessCard> {
   const storedLabel = card.displayName?.trim() || card.sectionOverrides.displayName?.trim();
@@ -364,16 +360,16 @@ export async function fetchCardById(cardId: string): Promise<BusinessCard> {
 /** The backend already has the change, so a failed local cache write must not read as a failed save. */
 async function cacheCardsLocally(primary?: BusinessCard): Promise<void> {
   try {
-    await AsyncStorage.setItem(await scopedCardKey(USER_CARDS_KEY), JSON.stringify(CARDS));
-    if (primary) await AsyncStorage.setItem(await scopedCardKey(PRIMARY_CARD_KEY), JSON.stringify(primary));
+    await AsyncStorage.setItem(await userScopedKey(USER_CARDS_KEY), JSON.stringify(CARDS));
+    if (primary) await AsyncStorage.setItem(await userScopedKey(PRIMARY_CARD_KEY), JSON.stringify(primary));
   } catch (error) {
     console.warn('Could not cache cards on this device:', error);
   }
 }
 
 export async function hydrateCards(): Promise<BusinessCard[]> {
-  const userCardsKey = await scopedCardKey(USER_CARDS_KEY);
-  const primaryCardKey = await scopedCardKey(PRIMARY_CARD_KEY);
+  const userCardsKey = await userScopedKey(USER_CARDS_KEY);
+  const primaryCardKey = await userScopedKey(PRIMARY_CARD_KEY);
   try {
     if (!AUTH_TEST_MODE) {
       try {
@@ -464,8 +460,8 @@ export async function savePrimaryCard(profileData: Partial<BusinessCard>): Promi
   // 2. Persist to AsyncStorage asynchronously
   try {
     const [primaryKey, cardsKey] = await Promise.all([
-      scopedCardKey(PRIMARY_CARD_KEY),
-      scopedCardKey(USER_CARDS_KEY),
+      userScopedKey(PRIMARY_CARD_KEY),
+      userScopedKey(USER_CARDS_KEY),
     ]);
     await Promise.all([
       AsyncStorage.setItem(primaryKey, JSON.stringify(CARDS[0])),

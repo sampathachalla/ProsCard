@@ -29,6 +29,11 @@ export async function getSession(): Promise<AuthSession | null> {
   return memorySession;
 }
 
+export async function userScopedKey(key: string): Promise<string> {
+  const session = await getSession();
+  return session?.user.id ? `${key}:${session.user.id}` : key;
+}
+
 export async function setSession(session: AuthSession | null): Promise<void> {
   const previousSession = memorySession;
   memorySession = session;

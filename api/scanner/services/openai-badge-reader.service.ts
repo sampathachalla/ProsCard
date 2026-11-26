@@ -1,27 +1,14 @@
+import { createChatCompletionClient, type OpenAiClientOptions } from '../../shared/openai.js';
+import { CARD_BOUNDS_JSON_SCHEMA, CARD_READER_MODEL, ROTATION_FOR_DIRECTION, toImageDataUrl, type TextDirection } from '../utils/reader-shared.js';
 import { HttpError } from '../../src/errors.js';
 import { log } from '../../src/logger.js';
-import { CARD_READER_MODEL } from './openai-card-reader.service.js';
 import { badgeReadingSchema, type BadgeReading, type ReadCardRequest } from '../utils/scanner.schemas.js';
 
-const ROTATION_FOR_DIRECTION = {
-  upright: 0,
-  top_to_bottom: 270,
-  upside_down: 180,
-  bottom_to_top: 90,
-} as const;
-type TextDirection = keyof typeof ROTATION_FOR_DIRECTION;
 type ScannedBadgeType = 'event_badge' | 'business_card' | 'other';
 
 export interface BadgeReaderGateway {
   readBadge(input: ReadCardRequest): Promise<BadgeReading>;
 }
-
-type OpenAiBadgeReaderOptions = {
-  apiKey: string;
-  timeoutMs: number;
-  baseUrl?: string;
-  fetchImpl?: typeof fetch;
-};
 
 const contactField = { type: 'string' };
 
@@ -31,17 +18,7 @@ const RESPONSE_SCHEMA = {
   required: ['badgeType', 'cardBounds', 'textDirection', 'contact', 'printedEventName'],
   properties: {
     badgeType: { type: 'string', enum: ['event_badge', 'business_card', 'other'] },
-    cardBounds: {
-      anyOf: [
-        {
-          type: 'object',
-          additionalProperties: false,
-          required: ['x', 'y', 'width', 'height'],
-          properties: { x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' } },
-        },
-        { type: 'null' },
-      ],
-    },
+    cardBounds: CARD_BOUNDS_JSON_SCHEMA,
     textDirection: { type: 'string', enum: Object.keys(ROTATION_FOR_DIRECTION) },
     printedEventName: contactField,
     contact: {
@@ -67,37 +44,30 @@ Rules:
 - Use "" for fields not printed. Never invent details.`;
 
 export class OpenAiBadgeReader implements BadgeReaderGateway {
-  private readonly baseUrl: string;
-  private readonly fetchImpl: typeof fetch;
+  private readonly postChatCompletion: ReturnType<typeof createChatCompletionClient>;
 
-  constructor(private readonly options: OpenAiBadgeReaderOptions) {
-    this.baseUrl = options.baseUrl ?? 'https://api.openai.com/v1';
-    this.fetchImpl = options.fetchImpl ?? fetch;
+  constructor(options: OpenAiClientOptions) {
+    this.postChatCompletion = createChatCompletionClient(options);
   }
 
   async readBadge(input: ReadCardRequest): Promise<BadgeReading> {
     let response: Response;
     const started = Date.now();
     try {
-      response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.options.apiKey}` },
-        signal: AbortSignal.timeout(this.options.timeoutMs),
-        body: JSON.stringify({
-          model: CARD_READER_MODEL,
-          response_format: { type: 'json_schema', json_schema: { name: 'event_badge', strict: true, schema: RESPONSE_SCHEMA } },
-          messages: [
-            { role: 'system', content: INSTRUCTIONS },
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: 'Read this event badge.' },
-                { type: 'image_url', image_url: { url: `data:${input.mimeType};base64,${input.image.replace(/\s/g, '')}`, detail: 'high' } },
-              ],
-            },
-          ],
-        }),
-      });
+      response = await this.postChatCompletion(() => ({
+        model: CARD_READER_MODEL,
+        response_format: { type: 'json_schema', json_schema: { name: 'event_badge', strict: true, schema: RESPONSE_SCHEMA } },
+        messages: [
+          { role: 'system', content: INSTRUCTIONS },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'Read this event badge.' },
+              { type: 'image_url', image_url: { url: toImageDataUrl(input), detail: 'high' } },
+            ],
+          },
+        ],
+      }));
     } catch (error) {
       const timedOut = error instanceof Error && error.name === 'TimeoutError';
       log('error', 'badge_reader_request_failed', { timedOut, message: error instanceof Error ? error.message : String(error) });
