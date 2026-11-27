@@ -6,7 +6,6 @@ import {
   findDuplicateContact,
   CONTACT_FIELD_LIMITS,
   fillEmptyFields,
-  AUTOFILL_NOTICE,
   EMAIL_PATTERN,
   getAvatarBgColor,
 } from '../Utils/contactForm';
@@ -167,7 +166,6 @@ export function useContactReview({
     const { values, filled } = fillEmptyFields(formRef.current, result.reading.contact);
     setForm(values);
     setAutoFilled(filled);
-    setNotice(filled.length ? AUTOFILL_NOTICE : null);
   };
 
   const rotate = async () => {

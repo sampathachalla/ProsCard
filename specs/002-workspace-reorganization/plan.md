@@ -86,7 +86,7 @@ Each batch is one commit. Within a batch, update every importer in the same comm
 | **B6** Drift guard | A11: add `app/tests/text-limits-parity.test.ts`, which imports `CARD_TEXT_LIMITS` and `CONTACT_TEXT_LIMITS` from `app/utils/cardTextLayout` and from `../../api/shared/card-text-limits` and asserts they are deeply equal. | `app/tests/text-limits-parity.test.ts` | The test passes now and fails if either map changes on its own. |
 | **B7** Final check | Run the full quickstart, including share export and card propagation where authorized. | — | Results match B0, and every check that did not run is recorded as "not run". |
 
-**Phase 1 status (B1–B6):** committed in db0aabc. Both typechecks show only errors that predate this work. Tests have not been run.
+**Phase 1 status (B1–B6):** committed in db0aabc. Both typechecks show only errors that predate this work. The current app suite passed. The API local suite has the same scanner assertion failure as the original revision.
 
 ## Phase 2 — component decomposition
 
@@ -157,7 +157,7 @@ Each batch is one commit and only moves code. Function bodies, JSX, classNames a
 
 The order goes from most to least checkable. The renderers have snapshot coverage, so they go first. The editor, which is the most interactive, goes last. If a batch fails, revert only that batch.
 
-**Phase 2 status (B8–B13):** the four components are split included in the component decomposition commit, along with the renderer snapshot test. TypeScript diagnostics match the starting tree. Snapshot capture and manual checks are pending. See [baseline.md](baseline.md) for verification details.
+**Phase 2 status (B8–B13):** the four components are split included in the component decomposition commit, along with the renderer snapshot test. TypeScript diagnostics match the starting tree. All 234 renderer snapshots match the original revision. Manual checks are pending. See [baseline.md](baseline.md) for verification details.
 
 ## Out of scope
 

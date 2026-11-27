@@ -12,7 +12,7 @@ import { ContactNotesGroup } from './contactReview/ContactNotesGroup';
 import { ContactCardPhoto } from './contactReview/ContactCardPhoto';
 import { ContactReviewActions } from './contactReview/ContactReviewActions';
 
-export { EMPTY_CONTACT_FORM, AUTOFILL_NOTICE, fillEmptyFields, findDuplicateContact } from '../Utils/contactForm';
+export { EMPTY_CONTACT_FORM, fillEmptyFields, findDuplicateContact } from '../Utils/contactForm';
 export type { ContactFieldKey, ContactFormValues, ReviewNotice } from '../Utils/contactForm';
 
 export function ContactReview(props: ContactReviewProps) {
@@ -37,13 +37,17 @@ export function ContactReview(props: ContactReviewProps) {
   } = review;
 
   return (
-    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      className="flex-1 bg-background dark:bg-dark-background"
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={Platform.OS === 'android' ? { paddingBottom: insets.bottom } : undefined}
+    >
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 8,
-          paddingBottom: Math.max(insets.bottom, 24) + 24,
+          paddingBottom: Platform.OS === 'android' ? 24 : Math.max(insets.bottom, 24) + 24,
         }}
         showsVerticalScrollIndicator={false}
       >

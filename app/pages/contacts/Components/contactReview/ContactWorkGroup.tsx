@@ -10,7 +10,7 @@ export function ContactWorkGroup({ editing, eventName, form }: ContactWorkGroupP
     <>
       {/* GROUP 2: Work & Organization (Event, Title & Company in View Mode) */}
       {!editing && (eventName.trim() || form.title.trim() || form.company.trim()) && (
-        <View className="rounded-2xl bg-card dark:bg-[#1c1c1e] border border-black/5 dark:border-white/10 overflow-hidden shadow-sm mb-3">
+        <View className="rounded-2xl bg-card dark:bg-dark-card border border-black/5 dark:border-white/10 overflow-hidden mb-3">
           {eventName.trim() ? (
             <View className="px-4 py-3 flex-row items-center justify-between">
               <View className="flex-1 pr-2">

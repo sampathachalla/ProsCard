@@ -47,11 +47,6 @@ export const EMPTY_CONTACT_FORM: ContactFormValues = {
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const AUTOFILL_NOTICE: ReviewNotice = {
-  tone: 'success',
-  text: 'Details filled from business card. Check them before saving.',
-};
-
 export function fitContactForm(values: ContactFormValues): ContactFormValues {
   return Object.fromEntries(
     Object.entries(values).map(([key, value]) => [

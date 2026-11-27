@@ -9,21 +9,22 @@ export function ContactNotesGroup({ editing, form, setField }: ContactNotesGroup
     <>
       {/* GROUP 4: Notes */}
       {(editing || form.notes.trim()) && (
-        <View className="rounded-2xl bg-card dark:bg-[#1c1c1e] border border-black/5 dark:border-white/10 overflow-hidden shadow-sm mb-3">
-          <View className="px-4 py-3">
-            <View className="flex-row items-center">
-              <Notebook color="#94a3b8" size={13} strokeWidth={2.2} />
-              <Text className="ml-1.5 text-xs font-medium text-textMuted dark:text-dark-textMuted">Notes</Text>
+        <View className={editing ? 'w-full' : 'rounded-2xl bg-card dark:bg-dark-card border border-black/5 dark:border-white/10 overflow-hidden mb-3'}>
+          <View className={editing ? 'w-full' : 'px-4 py-3'}>
+            <View className={editing ? 'mb-2' : 'flex-row items-center'}>
+              {!editing ? <Notebook color="#94a3b8" size={13} strokeWidth={2.2} /> : null}
+              <Text className={editing ? 'text-[14px] font-normal text-slate-500 dark:text-slate-400' : 'ml-1.5 text-xs font-medium text-textMuted dark:text-dark-textMuted'}>Notes</Text>
             </View>
             {editing ? (
               <TextInput
+                accessibilityLabel="Notes"
                 value={form.notes}
                 onChangeText={(v) => setField('notes', v)}
                 placeholder="Add notes about this contact..."
                 placeholderTextColor="#64748b"
                 multiline
                 numberOfLines={3}
-                className="mt-2 min-h-[88px] rounded-lg border border-transparent bg-slate-100 px-4 py-3 text-[16px] font-normal text-textPrimary dark:bg-dark-card dark:text-dark-textPrimary"
+                className="min-h-[88px] w-full rounded-lg border border-transparent bg-slate-100 px-4 py-3 text-[16px] font-normal text-textPrimary dark:bg-dark-card dark:text-dark-textPrimary"
                 style={{ textAlignVertical: 'top' }}
               />
             ) : (

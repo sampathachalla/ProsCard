@@ -25,7 +25,7 @@ export function ContactCardPhoto({
     <>
       {/* GROUP 5: Business Card Section */}
       {(hasPhoto || editing) && (
-        <View className="rounded-2xl bg-card dark:bg-[#1c1c1e] border border-black/5 dark:border-white/10 overflow-hidden shadow-sm mb-4">
+        <View className="rounded-2xl bg-card dark:bg-dark-card border border-black/5 dark:border-white/10 overflow-hidden mb-4">
           <View className="px-4 py-3 flex-row items-center justify-between border-b border-black/5 dark:border-white/10">
             <View className="flex-row items-center">
               {isBadge ? (

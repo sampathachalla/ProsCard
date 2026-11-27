@@ -5,7 +5,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors } from '@/constants/Colors';
 import { PageHeader } from '@/common/ui/PageHeader';
 import {
-  AUTOFILL_NOTICE,
   ContactReview,
   EMPTY_CONTACT_FORM,
   fillEmptyFields,
@@ -65,7 +64,7 @@ export default function NewContactScreen() {
         initialNotice={
           scan && !scan.reading
             ? { tone: 'warning', text: 'Couldn’t read the card. Enter the details yourself.' }
-            : initial.filled.length ? AUTOFILL_NOTICE : null
+            : null
         }
         onSave={save}
         onDiscardDuplicate={finish}

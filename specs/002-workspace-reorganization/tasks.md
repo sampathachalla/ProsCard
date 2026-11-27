@@ -58,7 +58,7 @@
 - [x] T014 [P] [US1] Create `api/shared/openai.ts` with `OpenAiClientOptions` and `createChatCompletionClient(options)`. The body is passed as a thunk so that errors while building it are still caught by the caller's try/catch.
 - [x] T015 [US1] Use `reader-shared` and `shared/openai` in `api/scanner/services/openai-card-reader.service.ts`, re-exporting `CARD_READER_MODEL`, and in `api/scanner/services/openai-badge-reader.service.ts`
 - [x] T016 [US1] Use `createChatCompletionClient` in `api/onboarding/services/openai-profile-copywriter.service.ts`, keeping its log names and error messages
-- [ ] T017 [US1] With authorization, run `npm run test:local` in `api/` and compare with the baseline from T002
+- [x] T017 [US1] With authorization, run `npm run test:local` in `api/` and compare with the baseline from T002
 
 ---
 
@@ -94,7 +94,7 @@
 **Independent test**: the test passes now, and changing one value in either file makes it fail.
 
 - [x] T028 [US4] Create `app/tests/text-limits-parity.test.ts`. It asserts that `CARD_TEXT_LIMITS` and `CONTACT_TEXT_LIMITS` from `@/utils/cardTextLayout` deep-equal those from `../../api/shared/card-text-limits`.
-- [ ] T029 [US4] With authorization, run `npx vitest run tests/text-limits-parity.test.ts` in `app/` and record the result
+- [x] T029 [US4] With authorization, run `npx vitest run tests/text-limits-parity.test.ts` in `app/` and record the result
 
 **Checkpoint (Phase 1 of plan)**: US1–US4 are complete, and B7 is covered by T017, T029 and T067.
 

@@ -31,7 +31,7 @@ export function EventNamePicker({ value, onChangeText, suggestions, autoFocus, o
       />
       {suggestions.length > 0 ? (
         <View className="mt-4">
-          <Text variant="none" className="mb-2 text-xs font-semibold uppercase tracking-wide text-textSecondary dark:text-dark-textSecondary">
+          <Text variant="none" className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-dark-textMuted">
             Your previous events
           </Text>
           <View className="flex-row flex-wrap gap-2">

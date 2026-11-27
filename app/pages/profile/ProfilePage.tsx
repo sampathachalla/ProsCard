@@ -17,6 +17,7 @@ import {
   User,
 } from 'lucide-react-native';
 import { SettingsRow } from './Components/SettingsRow';
+import { DeleteAccountDialog } from './Components/DeleteAccountDialog';
 import { useProfile } from './Hooks/useProfile';
 import { useEditorPreferenceStore } from './Stores/editorPreferenceStore';
 import { refreshAppliedCardThemes } from '@/pages/cards/Services/cardsService';
@@ -35,6 +36,7 @@ export default function ProfileScreen() {
   const logoThemesEnabled = useEditorPreferenceStore((s) => s.logoThemesEnabled ?? true);
   const setLogoThemesEnabled = useEditorPreferenceStore((s) => s.setLogoThemesEnabled);
   const [accountAction, setAccountAction] = useState<'logout' | 'delete' | null>(null);
+  const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false);
 
   useEffect(() => {
     if (!useEditorPreferenceStore.persist.hasHydrated()) {
@@ -56,13 +58,7 @@ export default function ProfileScreen() {
 
   const handleDeleteAccount = async () => {
     if (accountAction) return;
-    const confirmed = await confirmAction({
-      title: 'Delete account?',
-      message: 'This permanently deletes your account, profile, cards, contacts and uploaded images. This cannot be undone.',
-      confirmLabel: 'Delete account',
-      destructive: true,
-    });
-    if (!confirmed) return;
+    setShowDeleteAccountDialog(false);
     setAccountAction('delete');
     try {
       await deleteAccount();
@@ -194,7 +190,7 @@ export default function ProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel="Delete account"
           disabled={accountAction !== null}
-          onPress={handleDeleteAccount}
+          onPress={() => setShowDeleteAccountDialog(true)}
           className={`w-full flex-row items-center justify-center gap-2 rounded-2xl border border-error py-3.5 dark:border-dark-error ${accountAction ? 'opacity-60' : ''}`}
         >
           {accountAction === 'delete' ? <ActivityIndicator color="#ef4444" /> : <Trash2 color="#ef4444" size={18} strokeWidth={2.2} />}
@@ -202,6 +198,11 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
       </ScrollView>
+      <DeleteAccountDialog
+        visible={showDeleteAccountDialog}
+        onCancel={() => setShowDeleteAccountDialog(false)}
+        onConfirm={handleDeleteAccount}
+      />
     </View>
   );
 }

@@ -1,6 +1,6 @@
 // pages/onboarding/OnboardingPage.tsx
-import React, { useMemo } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Dimensions, Keyboard, Platform, View, type KeyboardEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useOnboardingStepper } from '@/pages/onboarding/Hooks/useOnboardingStepper';
@@ -34,6 +34,34 @@ export function OnboardingScreen() {
   const isWelcome = currentItem.kind === 'welcome';
   const isComplete = currentItem.kind === 'complete';
   const showChrome = !isWelcome && !isComplete;
+  const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+
+    const isIOS = Platform.OS === 'ios';
+    const updateKeyboardTop = (frame: KeyboardEvent['endCoordinates'] | undefined) => {
+      const screenHeight = Dimensions.get('screen').height;
+      // A floating iPad keyboard should not pull the whole footer up.
+      const coversBottom = frame && frame.screenY < screenHeight
+        && (!isIOS || frame.screenY + frame.height >= screenHeight - 1);
+      setKeyboardTop(coversBottom ? frame.screenY : null);
+    };
+
+    updateKeyboardTop(Keyboard.metrics() ?? undefined);
+    const change = Keyboard.addListener(isIOS ? 'keyboardWillChangeFrame' : 'keyboardDidShow', (event) => {
+      if (isIOS) Keyboard.scheduleLayoutAnimation(event);
+      updateKeyboardTop(event.endCoordinates);
+    });
+    const hide = Keyboard.addListener(isIOS ? 'keyboardWillHide' : 'keyboardDidHide', (event) => {
+      if (isIOS) Keyboard.scheduleLayoutAnimation(event);
+      setKeyboardTop(null);
+    });
+    return () => {
+      change.remove();
+      hide.remove();
+    };
+  }, []);
 
   const totalProgressSteps = useMemo(() => countProgressSteps(), []);
   const activeProgressIndex = useMemo(() => progressStepIndex(flowIndex), [flowIndex]);
@@ -42,6 +70,7 @@ export function OnboardingScreen() {
     <SafeAreaView
       className="flex-1 bg-background dark:bg-dark-background"
       edges={isWelcome || isComplete ? ['top'] : ['top', 'left', 'right']}
+      style={showChrome && keyboardTop !== null ? { maxHeight: keyboardTop } : undefined}
     >
       {showChrome ? (
         <OnboardingFlowHeader
@@ -55,12 +84,12 @@ export function OnboardingScreen() {
         />
       ) : null}
 
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 4 : 0}
-      >
-        <View className="flex-1">
+      <View className="flex-1">
+        <View
+          collapsable={false}
+          className="flex-1"
+          style={showChrome ? { minHeight: 0, overflow: 'hidden' } : undefined}
+        >
           <OnboardingFlowRenderer
             currentItem={currentItem}
             draft={draft}
@@ -79,9 +108,10 @@ export function OnboardingScreen() {
         <OnboardingFlowFooter
           currentItem={currentItem}
           isSaving={isSaving}
+          keyboardDocked={keyboardTop !== null}
           onContinue={nextStep}
         />
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

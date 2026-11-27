@@ -1,20 +1,22 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  TextInput,
   View,
   StyleSheet,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeContext } from '@/context/ThemeContext';
 
 export interface AuthScreenShellProps {
-  children: ReactNode;
+  children: ReactNode | ((keyboardActionVisible: boolean) => ReactNode);
   /** Instagram-style bottom switcher strip */
   footer?: ReactNode;
   contentBottom?: number;
+  keyboardAction?: ReactNode;
 }
 
 /**
@@ -25,7 +27,13 @@ export function AuthScreenShell({
   children,
   footer,
   contentBottom = 24,
+  keyboardAction,
 }: AuthScreenShellProps) {
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
+  const adjustForAndroidKeyboard = Boolean(keyboardAction) && Platform.OS === 'android';
+  const keyboardActionVisible = adjustForAndroidKeyboard && keyboardTop !== null;
+  const insets = useSafeAreaInsets();
   const { theme } = useThemeContext();
   const isDark = theme === 'dark';
 
@@ -60,21 +68,50 @@ export function AuthScreenShell({
         <KeyboardAvoidingView
           className="flex-1"
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={keyboardActionVisible ? { maxHeight: Math.max(0, keyboardTop - insets.top) } : undefined}
         >
           <ScrollView
-            className="flex-1"
+            ref={scrollRef}
+            style={styles.scrollViewport}
             contentContainerStyle={{
-              flexGrow: 1,
+              flexGrow: keyboardActionVisible ? 0 : 1,
               paddingHorizontal: 28,
               paddingTop: 12,
               paddingBottom: contentBottom,
             }}
             keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+            keyboardDismissMode="none"
+            nestedScrollEnabled={adjustForAndroidKeyboard}
+            onKeyboardDidShow={adjustForAndroidKeyboard ? ({ endCoordinates }) => {
+              if (TextInput.State.currentlyFocusedInput()) setKeyboardTop(endCoordinates.screenY);
+            } : undefined}
+            onKeyboardDidHide={adjustForAndroidKeyboard ? () => setKeyboardTop(null) : undefined}
+            showsVerticalScrollIndicator={keyboardActionVisible}
           >
-            <View className="flex-1 justify-center">{children}</View>
+            <View
+              className={keyboardActionVisible
+                ? 'shrink-0'
+                : adjustForAndroidKeyboard ? 'grow justify-center' : 'flex-1 justify-center'}
+            >
+              {typeof children === 'function' ? children(keyboardActionVisible) : children}
+            </View>
           </ScrollView>
-          {footer ? (
+          {keyboardActionVisible ? (
+            <View
+              className="shrink-0 px-7 pb-3"
+              onLayout={({ nativeEvent }) => {
+                const focusedInput = TextInput.State.currentlyFocusedInput();
+                if (!focusedInput) return;
+                scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(
+                  focusedInput,
+                  nativeEvent.layout.height + 32,
+                  true,
+                );
+              }}
+            >
+              {keyboardAction}
+            </View>
+          ) : footer ? (
             <View
               className={`border-t px-6 py-4 ${
                 isDark
@@ -90,3 +127,10 @@ export function AuthScreenShell({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  scrollViewport: {
+    flex: 1,
+    minHeight: 0,
+  },
+});

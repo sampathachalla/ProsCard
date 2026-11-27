@@ -82,8 +82,7 @@ export function OnboardingAnswerSlide({
           showsVerticalScrollIndicator={false}
           nestedScrollEnabled={Platform.OS === 'android'}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === 'android' ? 'on-drag' : 'interactive'}
-          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode={Platform.OS === 'android' ? 'none' : 'interactive'}
           bounces={false}
           overScrollMode="never"
         >

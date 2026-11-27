@@ -25,6 +25,7 @@ import type { MediaKind } from '@/services/api/types';
 import type { OnboardingDraft } from '../types/onboardingStepper.types';
 import type { FieldSpec } from '../types/onboardingFlow.types';
 import { OnboardingFormField } from './OnboardingFormField';
+import { OnboardingPhotoSourceDialog } from './OnboardingPhotoSourceDialog';
 import { SocialLinksFieldsBlock } from './SocialLinksFieldsBlock';
 import { OnboardingFocusField } from './OnboardingFocusField';
 import { CARD_TEXT_LIMITS, fitCardText } from '@/utils/cardTextLayout';
@@ -88,6 +89,7 @@ function OnboardingMediaRowCard({
   onChange: (uri: string) => void;
 }) {
   const [isPicking, setIsPicking] = useState(false);
+  const [showPhotoSources, setShowPhotoSources] = useState(false);
   const [pendingAsset, setPendingAsset] = useState<PickedImage | null>(null);
   const { theme } = useThemeContext();
   const isDark = theme === 'dark';
@@ -117,11 +119,7 @@ function OnboardingMediaRowCard({
 
   const handlePick = () => {
     if (isPicking) return;
-    Alert.alert(`Add ${config.title}`, 'Choose a photo source.', [
-      { text: 'Take Photo', onPress: () => { void pickSource('camera'); } },
-      { text: 'Photo Library', onPress: () => { void pickSource('library'); } },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    setShowPhotoSources(true);
   };
 
   const saveAdjusted = async (uri: string) => {
@@ -217,6 +215,12 @@ function OnboardingMediaRowCard({
           </View>
         </View>
       </Pressable>
+      <OnboardingPhotoSourceDialog
+        title={`Add ${config.title.toLowerCase()}`}
+        visible={showPhotoSources}
+        onClose={() => setShowPhotoSources(false)}
+        onSelect={(source) => { void pickSource(source); }}
+      />
       <PhotoAdjustmentModal
         asset={pendingAsset}
         aspect={config.aspect}
