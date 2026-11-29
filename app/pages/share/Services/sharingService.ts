@@ -17,7 +17,7 @@ export function resolvePublicWebUrl(): string {
   const configured = process.env.EXPO_PUBLIC_WEB_URL?.trim();
   if (configured) return normalizePublicWebUrl(configured);
 
-  const apiOrigin = normalizePublicWebUrl(API_BASE_URL || 'http://localhost:8050');
+  const apiOrigin = normalizePublicWebUrl(API_BASE_URL || 'http://localhost:8200');
   const ociIp = apiOrigin.match(/^https?:\/\/(\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?$/);
   if (ociIp) return `https://${ociIp[1]}.nip.io`;
 

@@ -7,7 +7,7 @@ import { loadConfig } from '../../src/config.js';
 const liveConfigSchema = z.object({
   LIVE_TEST_EMAIL: z.string().email().optional(),
   LIVE_TEST_PASSWORD: z.string().min(8).optional(),
-  LIVE_API_URL: z.string().url().default('http://127.0.0.1:8050'),
+  LIVE_API_URL: z.string().url().default('http://127.0.0.1:8200'),
   LIVE_TEST_KEEP_USER: z.enum(['true', 'false']).default('false'),
 });
 

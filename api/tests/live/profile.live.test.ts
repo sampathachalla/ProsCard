@@ -6,7 +6,7 @@ import { loadConfig } from '../../src/config.js';
 import { createPool } from '../../src/database.js';
 
 const liveConfig = z.object({
-  LIVE_API_URL: z.string().url().default('http://127.0.0.1:8050'),
+  LIVE_API_URL: z.string().url().default('http://127.0.0.1:8200'),
 }).parse(process.env);
 
 const config = loadConfig();

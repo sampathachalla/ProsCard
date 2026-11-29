@@ -10,7 +10,7 @@ services:
       POSTGRES_USER: ${DB_USER:-proscard}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-proscard-local}
     ports:
-      - "${DB_PORT:-5433}:5432"
+      - "${DB_HOST_PORT:-5442}:5432"
     volumes:
       - proscard_postgres_data:/var/lib/postgresql/data
       - ./api/database/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
@@ -30,10 +30,12 @@ services:
     environment:
       DB_HOST: postgres
       DB_PORT: "5432"
+      # Fixed inside the container; API_HOST_PORT picks the host port (see DevBridge port registry)
+      PORT: "3000"
       NODE_ENV: development
     command: npm run dev
     ports:
-      - "${PORT:-3000}:${PORT:-3000}"
+      - "${API_HOST_PORT:-8200}:3000"
     volumes:
       - ./api:/app
       - /app/node_modules

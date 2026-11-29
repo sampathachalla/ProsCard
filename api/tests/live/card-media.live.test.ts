@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { loadConfig } from '../../src/config.js';
 import { createPool } from '../../src/database.js';
 
-const config=loadConfig();const api=process.env.LIVE_API_URL??'http://127.0.0.1:8050';const pool=createPool(config);
+const config=loadConfig();const api=process.env.LIVE_API_URL??'http://127.0.0.1:8200';const pool=createPool(config);
 const admin=createClient(config.SUPABASE_URL,config.SUPABASE_SECRET_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const email=`proscard-card-media-${randomUUID()}@example.com`;const password=randomBytes(24).toString('base64url');
 const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');

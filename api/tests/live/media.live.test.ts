@@ -6,7 +6,7 @@ import { loadConfig } from '../../src/config.js';
 import { createPool } from '../../src/database.js';
 
 const config=loadConfig();
-const apiUrl=process.env.LIVE_API_URL??'http://127.0.0.1:8050';
+const apiUrl=process.env.LIVE_API_URL??'http://127.0.0.1:8200';
 const kind=z.enum(['profilePhoto','coverPhoto','companyLogo']).parse(process.argv[2]);
 const pool=createPool(config);
 const admin=createClient(config.SUPABASE_URL,config.SUPABASE_SECRET_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
