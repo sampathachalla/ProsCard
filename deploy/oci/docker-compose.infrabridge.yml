@@ -1,0 +1,19 @@
+# InfraBridge R-16: the API uses the central infrabridge-postgres (DevBridge) over WireGuard.
+# Loaded after docker-compose.yml by deploy.sh. DB_NAME, DB_USER and DB_PASSWORD come from
+# api/.env; the old local `postgres` service only starts with `--profile legacy-db` until it is
+# removed (DevBridge runbook step 3c).
+services:
+  postgres:
+    profiles: ["legacy-db"]
+  api:
+    depends_on: !reset {}
+    environment:
+      DB_HOST: db.infrabridge.internal
+      DB_PORT: "5432"
+      # node-postgres reads PGSSLMODE; the InfraBridge CA verifies the server certificate.
+      PGSSLMODE: verify-full
+      NODE_EXTRA_CA_CERTS: /run/infrabridge/postgres-ca.crt
+    extra_hosts:
+      - "db.infrabridge.internal:10.99.0.1"
+    volumes:
+      - /usr/local/share/infrabridge/postgres-ca.crt:/run/infrabridge/postgres-ca.crt:ro
