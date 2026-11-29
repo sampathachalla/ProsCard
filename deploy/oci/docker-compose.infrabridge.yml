@@ -1,12 +1,44 @@
-# InfraBridge R-16: the API uses the central infrabridge-postgres (DevBridge) over WireGuard.
+# InfraBridge R-16: the API uses its database in the central infrabridge-postgres (DevBridge),
+# reached over WireGuard as db.infrabridge.internal. No local Postgres is started.
 # Loaded after docker-compose.yml by deploy.sh. DB_NAME, DB_USER and DB_PASSWORD come from
-# api/.env; the old local `postgres` service only starts with `--profile legacy-db` until it is
-# removed (DevBridge runbook step 3c).
+# api/.env (the database and role are created by DevBridge scripts/phase3/provision-project-db.sh).
 services:
+  # The old local database. It only starts with `--profile legacy-db`; it no longer exists on the
+  # server (removed in DevBridge runbook step 3c).
   postgres:
     profiles: ["legacy-db"]
+
+  # Applies api/database/init.sql to the central database once: only while it has no tables.
+  # Then deploy.sh runs `npm run db:migrate` as before.
+  db-init:
+    image: postgres:16.6-alpine3.20@sha256:1e59919c179e296eaf3cc701f4d50bab5c393d7ed9746c188c9d519489c998dc
+    restart: "no"
+    env_file: ../../api/.env
+    environment:
+      PGHOST: db.infrabridge.internal
+      PGPORT: "5432"
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /run/infrabridge/postgres-ca.crt
+    extra_hosts:
+      - "db.infrabridge.internal:10.99.0.1"
+    volumes:
+      - /usr/local/share/infrabridge/postgres-ca.crt:/run/infrabridge/postgres-ca.crt:ro
+      - ../../api/database/init.sql:/init/init.sql:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        export PGDATABASE="$$DB_NAME" PGUSER="$$DB_USER" PGPASSWORD="$$DB_PASSWORD"
+        tables=$$(psql -X -At -c "select count(*) from information_schema.tables where table_schema = 'public'") || exit 1
+        if [ "$$tables" = "0" ]; then
+          echo "empty database $$PGDATABASE: applying init.sql"
+          exec psql -X -q -v ON_ERROR_STOP=1 -f /init/init.sql
+        fi
+        echo "database $$PGDATABASE already has $$tables tables: init.sql skipped"
+
   api:
-    depends_on: !reset {}
+    depends_on: !override
+      db-init:
+        condition: service_completed_successfully
     environment:
       DB_HOST: db.infrabridge.internal
       DB_PORT: "5432"
