@@ -1,0 +1,10 @@
+version: 1
+
+project: proscard
+
+database:
+  mode: managed
+  name: ib_proscard_local
+  role: ib_proscard_local_app
+  initSql: api/database/init.sql
+  extensions: [pgcrypto, pg_trgm]

@@ -1,0 +1,34 @@
+version: 1
+project:
+  name: proscard
+hostnameMode: persistent
+deployment:
+  environments: [staging, production]
+  target:
+    instance: employeehub-a1-20260816-1640
+    arch: arm64
+  strategy: recreate
+  services:
+    api:
+      source: { repo: MindPros/ProsCard, path: ., dockerfile: Dockerfile }
+      image: ghcr.io/sampathachalla/proscard-api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      port: 3000
+      hostPort: 8200
+      route: { type: public, path: / }
+      healthCheck: { path: /ready, timeoutSec: 60 }
+      env:
+        NODE_ENV: production
+        PORT: "3000"
+      secrets:
+        - DATABASE_URL
+        - SUPABASE_URL
+        - SUPABASE_SERVICE_ROLE_KEY
+      migrate: { command: ["npm", "run", "db:migrate"] }
+      volumes: []
+  clients:
+    - name: mobile
+      kind: expo
+      apiUrlEnv: EXPO_PUBLIC_API_URL
+  database:
+    mode: managed
+    secretRef: DATABASE_URL
